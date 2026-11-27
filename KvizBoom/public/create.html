@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>КвізБум! — Створити вікторину</title>
+  <link rel="stylesheet" href="/css/style.css?v=18">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <script>(function(){try{var id=localStorage.getItem('quizboom-skin');if(!id||id==='classic')return;document.documentElement.setAttribute('data-skin',id);if(id.indexOf('custom-')===0){var all=JSON.parse(localStorage.getItem('quizboom-custom-skins')||'{}');var s=all[id];if(s&&s.vars){for(var k in s.vars){document.documentElement.style.setProperty(k,s.vars[k]);}}}}catch(e){}})();</script>
+</head>
+<body>
+  <div class="editor-header">
+    <h1>✏️ Створити вікторину</h1>
+    <a href="/"><button class="btn-secondary">← Назад</button></a>
+  </div>
+
+  <div class="editor-form">
+    <label>Назва вікторини</label>
+    <input type="text" id="quiz-title" placeholder="Наприклад: Цікава наука" maxlength="60">
+
+    <label>Опис (необов'язково)</label>
+    <textarea id="quiz-desc" placeholder="Короткий опис..." maxlength="200"></textarea>
+
+    <div id="questions-container"></div>
+
+    <div class="editor-actions">
+      <button class="btn-secondary" id="add-question-btn">+ Додати питання</button>
+      <button class="btn-primary" id="save-quiz-btn">💾 Зберегти вікторину</button>
+    </div>
+    <div class="error-msg" id="editor-error" style="color: #ff6b6b;"></div>
+  </div>
+
+  <script src="/js/audio.js?v=18"></script>
+  <script src="/js/create.js?v=4"></script>
+  <script src="/js/skins.js?v=4"></script>
+</body>
+</html>
