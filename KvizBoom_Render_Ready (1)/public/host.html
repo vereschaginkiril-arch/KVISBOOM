@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>КвізБум! — Хост</title>
+  <link rel="stylesheet" href="/css/style.css?v=18">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <script>(function(){try{var id=localStorage.getItem('quizboom-skin');if(!id||id==='classic')return;document.documentElement.setAttribute('data-skin',id);if(id.indexOf('custom-')===0){var all=JSON.parse(localStorage.getItem('quizboom-custom-skins')||'{}');var s=all[id];if(s&&s.vars){for(var k in s.vars){document.documentElement.style.setProperty(k,s.vars[k]);}}}}catch(e){}})();</script>
+<script>
+(function(){
+  try {
+    var params = new URLSearchParams(location.search);
+    if (params.get('pro') === '1') {
+      localStorage.setItem('quizboom-pro','1');
+      sessionStorage.setItem('quizboom-pro','1');
+    }
+    var pro = localStorage.getItem('quizboom-pro') === '1' || sessionStorage.getItem('quizboom-pro') === '1';
+    if (pro && localStorage.getItem('quizboom-pro-unlocked') !== '1') {
+      document.documentElement.classList.add('qb-pro-locked');
+      document.addEventListener('DOMContentLoaded', function(){
+        var gate = document.createElement('div');
+        gate.id = 'qb-pro-gate';
+        gate.innerHTML = '<div class="qb-pro-card"><h2>🔒 KvizBoom PRO</h2><p>Введи пароль доступу, отриманий після придбання PRO.</p><input id="qb-pro-pass" type="password" placeholder="Пароль" autocomplete="current-password"><button id="qb-pro-enter">Увійти в PRO</button><div id="qb-pro-error"></div></div>';
+        document.body.appendChild(gate);
+        var css=document.createElement('style');
+        css.textContent='html.qb-pro-locked body>*:not(#qb-pro-gate){visibility:hidden!important}#qb-pro-gate{visibility:visible!important;position:fixed;inset:0;z-index:200000;background:#100824;display:grid;place-items:center;padding:20px;font-family:inherit}#qb-pro-gate .qb-pro-card{width:min(92vw,420px);background:#fff;color:#222;border-radius:20px;padding:28px;box-shadow:0 20px 70px #0008;text-align:center}#qb-pro-gate input{box-sizing:border-box;width:100%;padding:14px;border:1px solid #bbb;border-radius:10px;margin:14px 0}#qb-pro-gate button{width:100%;padding:13px;border:0;border-radius:10px;background:#6246d8;color:white;font-weight:800;cursor:pointer}#qb-pro-error{color:#c22;margin-top:10px}';
+        document.head.appendChild(css);
+        function enter(){if(document.getElementById('qb-pro-pass').value==='39505'){localStorage.setItem('quizboom-pro-unlocked','1');document.documentElement.classList.remove('qb-pro-locked');gate.remove();}else document.getElementById('qb-pro-error').textContent='Неправильний пароль';}
+        document.getElementById('qb-pro-enter').addEventListener('click',enter);
+        document.getElementById('qb-pro-pass').addEventListener('keydown',function(e){if(e.key==='Enter')enter();});
+      });
+    }
+  } catch(e) {}
+})();
+</script>
+</head>
+<body>
+  <div class="pet-parade" aria-hidden="true"><span>🐱</span><span>🐶</span><span>🦋</span><span>🐰</span><span>🐸</span><span>🐢</span><span>🐠</span><span>🦉</span><span>🦊</span><span>🐧</span></div>
+  <div class="bg-shapes">
+    <span class="tri" style="left:8%;animation-duration:19s;"></span>
+    <span class="dia" style="left:25%;animation-duration:23s;animation-delay:-6s;"></span>
+    <span class="cir" style="left:45%;animation-duration:17s;animation-delay:-3s;"></span>
+    <span class="sq" style="left:65%;animation-duration:21s;animation-delay:-9s;"></span>
+    <span class="tri" style="left:82%;animation-duration:25s;animation-delay:-12s;"></span>
+  </div>
+  <!-- Quiz Selection -->
+  <div id="quiz-select">
+    <div class="host-header">
+      <h1>Обери вікторину</h1>
+      <a href="/"><button class="btn-secondary">← Назад</button></a>
+    </div>
+    <div class="container">
+      <input id="quiz-search" type="search" placeholder="🔎 Пошук вікторин..." autocomplete="off" aria-label="Пошук вікторин"><div id="quiz-grid" class="quiz-grid"></div>
+    </div>
+    <!-- AI Quiz Generator (PRO only) -->
+    <div id="ai-quiz-section" class="hidden">
+      <div class="container" style="max-width:600px;">
+        <h2>🤖 Згенерувати квіз через ШІ</h2>
+        <div class="ai-quiz-form" style="background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);padding:24px;backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.25);">
+          <div style="display:grid;gap:16px;">
+            <label style="display:grid;gap:6px;">Тема квізу
+              <input id="ai-topic" type="text" placeholder="Наприклад: Космос, Історія України, Математика" style="background:rgba(255,255,255,.95);color:var(--dark);">
+            </label>
+            <label style="display:grid;gap:6px;">Клас (необов'язково)
+              <input id="ai-grade" type="text" placeholder="Наприклад: 7" style="background:rgba(255,255,255,.95);color:var(--dark);">
+            </label>
+            <label style="display:grid;gap:6px;">Кількість питань
+              <input id="ai-count" type="number" min="1" max="30" value="10" style="background:rgba(255,255,255,.95);color:var(--dark);width:100px;">
+            </label>
+          </div>
+          <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;">
+            <button id="ai-generate-btn" class="btn-primary" style="background:var(--green-grad);">🚀 Згенерувати квіз</button>
+            <button id="ai-cancel-btn" class="btn-secondary">Скасувати</button>
+          </div>
+          <div id="ai-error" style="color:#ff6b6b;margin-top:12px;min-height:20px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mode Selection -->
+  <div id="mode-select" class="hidden">
+    <div class="host-header">
+      <h1>Обери режим гри</h1>
+      <button class="btn-secondary" id="mode-back-btn">← Назад</button>
+    </div>
+    <div class="container">
+      <div class="mode-grid" id="mode-grid"></div>
+      <div style="margin:18px 0;padding:16px;border:1px solid var(--border-color,#777);border-radius:12px"><h2>🎲 Вибір питань</h2><p>Впиши кількість для випадкових питань або вибери питання вручну нижче.</p><label>Кількість випадкових питань: <input id="random-question-count" type="number" min="1" style="width:90px" placeholder="напр. 10"></label><div id="manual-question-list" style="max-height:300px;overflow:auto;margin-top:12px"></div></div>
+      <div class="lobby-footer">
+        <button class="btn-large btn-host" id="create-game-btn">Створити гру →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lobby -->
+  <div id="lobby" class="hidden">
+    <div class="host-header">
+      <h1 id="lobby-quiz-title">Вікторина</h1>
+      <span class="mode-badge" id="lobby-mode-badge"></span>
+      <button class="btn-danger" id="end-game-btn">Завершити</button>
+    </div>
+    <div class="lobby-join">
+      <div class="pin-display">
+        <div class="pin-label">Приєднуйся за допомогою PIN</div>
+        <div class="pin-number" id="pin-number">------</div>
+        <div class="join-url" id="join-url"></div>
+        <div class="net-status checking" id="net-status">⏳ Перевірка мережі…</div>
+        <div class="net-candidates" id="net-candidates"></div>
+        <div class="join-actions">
+          <button class="btn-secondary btn-small" id="copy-link-btn">📋 Копіювати посилання</button>
+          <button class="btn-secondary btn-small" id="refresh-net-btn">🔄 Оновити мережу</button>
+        </div>
+      </div>
+      <div class="qr-card">
+        <div class="qr-title">📱 Скануй телефоном</div>
+        <div class="qr-frame" id="qr-frame"></div>
+        <div class="qr-hint">Наведи камеру — і ти в грі</div>
+        <button class="btn-secondary btn-small" id="download-qr-btn">⬇ Завантажити QR</button>
+      </div>
+    </div>
+    <div class="wifi-hint">📶 Усі телефони й комп'ютери мають бути в <b>одній WiFi-мережі</b>, що й цей комп'ютер. Android та iPhone — просто відскануй QR або введи PIN. Не заходить? Натисни <b>🔄 Оновити мережу</b> — QR зміниться сам.</div>
+    <div class="roster">
+      <div class="roster-head">
+        <span class="roster-title">👥 Гравці в лобі</span>
+        <span class="roster-hint">Натисни <span class="x-demo">×</span>, щоб видалити гравця</span>
+      </div>
+      <div class="lobby-players" id="lobby-players"></div>
+    </div>
+    <div class="lobby-footer">
+      <div class="player-count" id="player-count">0 гравців</div>
+      <button class="btn-large btn-host" id="start-btn" disabled>Почати гру</button>
+    </div>
+  </div>
+
+  <!-- Question -->
+  <div id="question" class="hidden">
+    <div class="question-screen">
+      <div class="question-progress" id="q-progress"></div>
+      <div class="mode-hint hidden" id="hq-mode-hint"></div>
+      <div class="flag-track-wrap hidden" id="flag-track-host"></div>
+      <div class="question-text" id="q-text"></div>
+      <div id="q-media" class="question-media hidden"></div>
+      <div class="timer-wrap"><div class="timer-circle" id="timer-ring"><div class="inner" id="timer">20</div></div></div>
+      <div class="answer-count" id="answer-count">0 / 0 відповіли</div>
+      <div class="answers-grid" id="answers-grid"></div>
+    </div>
+    <div class="lobby-footer">
+      <button class="btn-secondary hidden" id="skip-btn">Пропустити →</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results" class="hidden">
+    <div class="results-screen">
+      <div class="results-title">Результати питання</div>
+      <div class="survival-info hidden" id="survival-info"></div>
+      <div class="flag-banner hidden" id="flag-banner"></div>
+      <div class="flag-track-wrap hidden" id="flag-track-results"></div>
+      <div class="bar-chart" id="bar-chart"></div>
+      <div class="answers-grid" id="results-answers"></div>
+    </div>
+    <div class="lobby-footer">
+      <button class="btn-large btn-host" id="next-btn">Далі →</button>
+    </div>
+  </div>
+
+  <!-- Leaderboard -->
+  <div id="leaderboard" class="hidden">
+    <div class="leaderboard-screen">
+      <div class="leaderboard-title">🏆 Таблиця лідерів</div>
+      <div class="leaderboard-list" id="leaderboard-list"></div>
+    </div>
+    <div class="lobby-footer">
+      <button class="btn-large btn-host" id="lb-next-btn">Далі →</button>
+    </div>
+  </div>
+
+  <!-- Podium -->
+  <div id="podium" class="hidden">
+    <div class="podium-screen">
+      <div class="podium-title">🎉 Гра завершена!</div>
+      <div class="flag-banner hidden" id="flag-podium-banner"></div>
+      <div class="flag-track-wrap hidden" id="flag-track-podium"></div>
+      <div class="podium" id="podium-display"></div>
+    </div>
+    <div class="lobby-footer">
+      <a href="/host.html"><button class="btn-large btn-host">Нова гра</button></a>
+      <a href="/"><button class="btn-large btn-secondary">На головну</button></a>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap"></div>
+  <script src="/js/qrcode.js?v=2"></script>
+  <script src="/js/audio.js?v=19"></script>
+  <script src="/js/host.js?v=1116"></script>
+  <script src="/js/skins.js?v=4"></script>
+  <script src="/js/admin.js?v=9"></script>
+</body>
+</html>
