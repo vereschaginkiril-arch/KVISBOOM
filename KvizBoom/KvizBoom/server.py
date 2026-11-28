@@ -1443,8 +1443,6 @@ def gemini_generate(api_key, model_name, prompt):
             },
             timeout=90
         )
-
-        )
         last_response = response
         if response.status_code != 404:
             return response, candidate
