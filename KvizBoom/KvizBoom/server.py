@@ -1429,21 +1429,21 @@ def gemini_generate(api_key, model_name, prompt):
     import socket, requests
     import urllib3.util.connection as urllib3_cn
     urllib3_cn.allowed_gai_family = lambda: socket.AF_INET
-    candidates = [model_name] + [m for m in ("gemini-3.8-flash", "gemini-3.8-flash-lite") if m != model_name]
+     candidates = [model_name] + [m for m in ("gemini-3.8-flash-lite", "gemini-3.8-flash") if m != model_name]
     last_response = None
     for candidate in candidates:
         host = "generativelanguage" + chr(46) + "googleapis" + chr(46) + "com"
         url = f"https://{host}/v1beta/models/{candidate}:generateContent"
-
-
         response = requests.post(
             url,
             params={"key": api_key},
             json={
                 "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"thinkingConfig": {"thinkingBudget": 0}}
+                "generationConfig": {"thinkingConfig": {"thinkingLevel": "minimal"}}
             },
-            timeout=45
+            timeout=90
+        )
+
         )
         last_response = response
         if response.status_code != 404:
