@@ -1432,7 +1432,7 @@ def gemini_generate(api_key, model_name, prompt):
     last_response = None
     for candidate in candidates:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{candidate}:generateContent"
-        response = requests.post(url, params={"key": api_key}, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=40)
+        response = requests.post(url, params={"key": api_key}, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=120)
         last_response = response
         if response.status_code != 404:
             return response, candidate
