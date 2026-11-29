@@ -1429,29 +1429,32 @@ async def verify_access(request):
         return web.json_response({"ok": True, "temporary": False})
     if not expected and not os.environ.get("QB_BOT_API_SECRET"):
         return web.json_response({"ok": False, "error": f"Налаштуй {env_name} або інтеграцію Telegram-бота"}, status=503)
-    return web.json_response({"ok": False, "error": "Неправильний або вже використаний пароль"}, status=401)
-
-
-def gemini_generate(api_key, model_name, prompt):
-    import socket, requests
-    import urllib3.util.connection as urllib3_cn
-    urllib3_cn.allowed_gai_family = lambda: socket.AF_INET
-    candidates = [model_name] + [m for m in ("gemini-3.8-flash-lite", "gemini-3.8-flash") if m != model_name]
+    import time
+    models_pool = []
+    for m in (model_name, "gemini-3.8-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"):
+        if m and m not in models_pool:
+            models_pool.append(m)
     last_response = None
-    for candidate in candidates:
-        host = "generativelanguage" + chr(46) + "googleapis" + chr(46) + "com"
-        url = f"https://{host}/v1beta/models/{candidate}:generateContent"
-        response = requests.post(
-            url,
-            params={"key": api_key},
-            json={
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"thinkingConfig": {"thinkingLevel": "low"}}
-            },
-            timeout=90
-        )
-        last_response = response
-        if response.status_code != 404:
+    for attempt in range(2):
+        for candidate in models_pool:
+            host = "generativelanguage" + chr(46) + "googleapis" + chr(46) + "com"
+            url = f"https://{host}/v1beta/models/{candidate}:generateContent"
+            cfg = {"thinkingConfig": {"thinkingLevel": "low"}} if "gemini-3" in candidate else ({"thinkingConfig": {"thinkingBudget": 0}} if "2.5" in candidate else {})
+            response = requests.post(
+                url,
+                params={"key": api_key},
+                json={
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": cfg
+                },
+                timeout=20
+            )
+            last_response = response
+            if response.status_code not in (404, 429, 503):
+                return response, candidate
+            time.sleep(1.0)
+    return last_response, model_name
+
             return response, candidate
     return last_response, model_name
 
