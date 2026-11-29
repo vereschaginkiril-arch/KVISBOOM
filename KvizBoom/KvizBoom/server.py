@@ -1429,7 +1429,7 @@ def gemini_generate(api_key, model_name, prompt):
     import socket, requests
     import urllib3.util.connection as urllib3_cn
     urllib3_cn.allowed_gai_family = lambda: socket.AF_INET
-     candidates = [model_name] + [m for m in ("gemini-3.8-flash-lite", "gemini-3.8-flash") if m != model_name]
+    candidates = [model_name] + [m for m in ("gemini-3.8-flash-lite", "gemini-3.8-flash") if m != model_name]
     last_response = None
     for candidate in candidates:
         host = "generativelanguage" + chr(46) + "googleapis" + chr(46) + "com"
