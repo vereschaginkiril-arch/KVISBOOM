@@ -1329,24 +1329,31 @@ def get_net_profile():
             ["powershell", "-NoProfile", "-Command",
              "(Get-NetConnectionProfile)[0] | ForEach-Object { $_.Name + '|' + $_.NetworkCategory }"],
             capture_output=True, text=True, timeout=8,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        ).stdout.strip().splitlines()
-        if out and "|" in out[-1]:
-            name, category = out[-1].rsplit("|", 1)
-            _net_profile["name"] = name.strip() or None
-            _net_profile["category"] = category.strip() or None
-    except Exception:
-        pass
-    return _net_profile
+    candidates = []
+    for m in (model_name, "gemini-3.8-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash"):
+        if m and m not in candidates:
+            candidates.append(m)
+    last_response = None
+    for candidate in candidates:
+        host = "generativelanguage" + chr(46) + "googleapis" + chr(46) + "com"
+        url = f"https://{host}/v1beta/models/{candidate}:generateContent"
+        cfg = {"thinkingConfig": {"thinkingLevel": "low"}} if "gemini-3" in candidate else {"thinkingConfig": {"thinkingBudget": 0}}
+        response = requests.post(
+            url,
+            params={"key": api_key},
+            json={
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": cfg
+            },
+            timeout=25
+        )
+        last_response = response
+        if response.status_code not in (404, 429, 503):
+            return response, candidate
+        import time
+        time.sleep(1.5)
+    return last_response, model_name
 
-
-LAN_IP = get_lan_ip()
-SERVER_PORT = int(os.environ.get("PORT", 8000))
-
-
-
-# Temporary access codes received from the Telegram bot. Codes are single-use and
-# held in memory; if the Render instance restarts, the bot can simply send them again.
 _TEMP_ACCESS_CODES = {}
 _TEMP_CODE_MAX_TTL = 7 * 24 * 60 * 60
 
