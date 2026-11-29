@@ -1439,7 +1439,7 @@ def gemini_generate(api_key, model_name, prompt):
             params={"key": api_key},
             json={
                 "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"thinkingConfig": {"thinkingLevel": "minimal"}}
+                "generationConfig": {"thinkingConfig": {"thinkingLevel": "low"}}
             },
             timeout=90
         )
