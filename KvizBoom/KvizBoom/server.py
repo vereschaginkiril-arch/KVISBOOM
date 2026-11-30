@@ -1412,7 +1412,10 @@ async def verify_access(request):
         return web.json_response({"ok": True, "temporary": False})
     if not expected and not os.environ.get("QB_BOT_API_SECRET"):
         return web.json_response({"ok": False, "error": f"Налаштуй {env_name} або інтеграцію Telegram-бота"}, status=503)
-    import time
+def gemini_generate(api_key, model_name, prompt):
+    import socket, requests, time
+    import urllib3.util.connection as urllib3_cn
+    urllib3_cn.allowed_gai_family = lambda: socket.AF_INET
     models_pool = []
     for m in (model_name, "gemini-3.8-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"):
         if m and m not in models_pool:
