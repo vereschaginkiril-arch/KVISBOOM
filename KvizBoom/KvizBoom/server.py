@@ -1430,7 +1430,7 @@ def gemini_generate(api_key, model_name, prompt):
             timeout=20
         )
         if g_resp.status_code == 200:
-            txt = g_resp.json()["choices"][0]["message"]["content"]
+            txt = g_resp.json()["choices"]["message"]["content"]
             class FakeGeminiResp:
                 status_code = 200
                 text = ""
