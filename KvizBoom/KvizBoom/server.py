@@ -1329,30 +1329,13 @@ def get_net_profile():
             ["powershell", "-NoProfile", "-Command",
              "(Get-NetConnectionProfile)[0] | ForEach-Object { $_.Name + '|' + $_.NetworkCategory }"],
             capture_output=True, text=True, timeout=8,
-    candidates = []
-    for m in (model_name, "gemini-3.8-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash"):
-        if m and m not in candidates:
-            candidates.append(m)
-    last_response = None
-    for candidate in candidates:
-        host = "generativelanguage" + chr(46) + "googleapis" + chr(46) + "com"
-        url = f"https://{host}/v1beta/models/{candidate}:generateContent"
-        cfg = {"thinkingConfig": {"thinkingLevel": "low"}} if "gemini-3" in candidate else {"thinkingConfig": {"thinkingBudget": 0}}
-        response = requests.post(
-            url,
-            params={"key": api_key},
-            json={
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": cfg
-            },
-            timeout=25
         )
-        last_response = response
-        if response.status_code not in (404, 429, 503):
-            return response, candidate
-        import time
-        time.sleep(1.5)
-    return last_response, model_name
+        parts = (out.stdout or "").strip().split("|", 1)
+        if len(parts) == 2:
+            _net_profile["name"], _net_profile["category"] = parts[0].strip(), parts[1].strip()
+    except Exception:
+        pass
+    return _net_profile
 
 _TEMP_ACCESS_CODES = {}
 _TEMP_CODE_MAX_TTL = 7 * 24 * 60 * 60
@@ -1454,14 +1437,6 @@ async def verify_access(request):
                 return response, candidate
             time.sleep(1.0)
     return last_response, model_name
-
-            time.sleep(1.0)
-    return last_response, model_name
-
-            return response, candidate
-    return last_response, model_name
-
-
 async def generate_quiz(request):
     """PRO feature: generate a quiz via Gemini AI (gemini-3.8-flash by default; override with GEMINI_MODEL)."""
     try:
