@@ -1417,9 +1417,6 @@ def gemini_generate(api_key, model_name, prompt):
     import urllib3.util.connection as urllib3_cn
     urllib3_cn.allowed_gai_family = lambda: socket.AF_INET
 
-    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
-    if groq_key:
-        g_host = "api" + chr(46) + "groq" + chr(46) + "com"
         g_resp = requests.post(
             f"https://{g_host}/openai/v1/chat/completions",
             headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
@@ -1457,10 +1454,26 @@ def gemini_generate(api_key, model_name, prompt):
             return response, candidate
         time.sleep(0.5)
     return last_response, model_name
+async def generate_quiz(request):
+    """Generate quiz questions via Gemini API (gemini-3.8-flash by default, override with GEMINI_MODEL)."""
+    try:
+        data = await request.json()
+    except Exception:
+        return json_response({"error": "Некоректний запит"}, status=400)
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        return json_response(
+            {"error": "GEMINI_API_KEY не налаштовано. Додайте змінну середовища GEMINI_API_KEY."},
+            status=503,
+        )
+    topic = (data.get("topic") or "").strip()
+    grade = (data.get("grade") or "").strip()
+    try:
+        count = int(data.get("count") or 10)
     except (TypeError, ValueError):
         count = 10
     if not topic:
-        return web.json_response({"error": "Вкажіть тему"}, status=400)
+        return json_response({"error": "Вкажіть тему"}, status=400)
     prompt = (
         f"Створи квіз українською мовою на тему «{topic}» для класу {grade or 'будь-якого'}. "
         f"Згенеруй рівно {count} запитань з 4 варіантами відповідей кожне. "
