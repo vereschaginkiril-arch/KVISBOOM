@@ -1416,46 +1416,47 @@ def gemini_generate(api_key, model_name, prompt):
     import socket, requests, time
     import urllib3.util.connection as urllib3_cn
     urllib3_cn.allowed_gai_family = lambda: socket.AF_INET
-    models_pool = []
-    for m in (model_name, "gemini-3.8-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"):
-        if m and m not in models_pool:
-            models_pool.append(m)
-    last_response = None
-    for attempt in range(2):
-        for candidate in models_pool:
-            host = "generativelanguage" + chr(46) + "googleapis" + chr(46) + "com"
-            url = f"https://{host}/v1beta/models/{candidate}:generateContent"
-            cfg = {"thinkingConfig": {"thinkingLevel": "low"}} if "gemini-3" in candidate else ({"thinkingConfig": {"thinkingBudget": 0}} if "2.5" in candidate else {})
-            response = requests.post(
-                url,
-                params={"key": api_key},
-                json={
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": cfg
-                },
-                timeout=20
-            )
-            last_response = response
-            if response.status_code not in (404, 429, 503):
-                return response, candidate
-            time.sleep(1.0)
-    return last_response, model_name
-async def generate_quiz(request):
-    """PRO feature: generate a quiz via Gemini AI (gemini-3.8-flash by default; override with GEMINI_MODEL)."""
-    try:
-        data = await request.json()
-    except Exception:
-        return web.json_response({"error": "Некоректний запит"}, status=400)
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        return web.json_response(
-            {"error": "GEMINI_API_KEY не налаштовано. Додайте змінну середовища GEMINI_API_KEY."},
-            status=503,
+
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if groq_key:
+        g_host = "api" + chr(46) + "groq" + chr(46) + "com"
+        g_resp = requests.post(
+            f"https://{g_host}/openai/v1/chat/completions",
+            headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
+            json={
+                "model": "llama-3.3-70b-versatile",
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.7
+            },
+            timeout=20
         )
-    topic = (data.get("topic") or "").strip()
-    grade = (data.get("grade") or "").strip()
-    try:
-        count = max(1, min(30, int(data.get("count") or 10)))
+        if g_resp.status_code == 200:
+            txt = g_resp.json()["choices"][0]["message"]["content"]
+            class FakeGeminiResp:
+                status_code = 200
+                text = ""
+                def json(self):
+                    return {"candidates": [{"content": {"parts": [{"text": txt}]}}]}
+            return FakeGeminiResp(), "groq-llama-3.3-70b"
+
+    last_response = None
+    for candidate in [m for m in (model_name, "gemini-3.8-flash-lite", "gemini-3.8-flash") if m]:
+        host = "generativelanguage" + chr(46) + "googleapis" + chr(46) + "com"
+        url = f"https://{host}/v1beta/models/{candidate}:generateContent"
+        response = requests.post(
+            url,
+            params={"key": api_key},
+            json={
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"thinkingConfig": {"thinkingLevel": "low"}}
+            },
+            timeout=15
+        )
+        last_response = response
+        if response.status_code not in (404, 429, 503):
+            return response, candidate
+        time.sleep(0.5)
+    return last_response, model_name
     except (TypeError, ValueError):
         count = 10
     if not topic:
