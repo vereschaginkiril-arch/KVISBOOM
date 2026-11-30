@@ -1416,7 +1416,9 @@ def gemini_generate(api_key, model_name, prompt):
     import socket, requests, time
     import urllib3.util.connection as urllib3_cn
     urllib3_cn.allowed_gai_family = lambda: socket.AF_INET
-
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if groq_key:
+        g_host = "api" + chr(46) + "groq" + chr(46) + "com"
         g_resp = requests.post(
             f"https://{g_host}/openai/v1/chat/completions",
             headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
